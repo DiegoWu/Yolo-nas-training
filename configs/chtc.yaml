@@ -1,0 +1,27 @@
+# Fine-tuning config tuned for a CHTC execute node with 1x GPU (>=16GB VRAM).
+# See configs/default.yaml for the full list of tunable fields.
+
+model: yolo_nas_m
+pretrain_weights: null
+
+# These are overridden on the CLI by chtc/train.sh, but keep sane defaults.
+dataset_dir: data/Basketball-detection-1
+output_dir: runs
+experiment_name: basketball-v1
+
+epochs: 50
+batch_size: 16
+num_workers: 4
+input_size: 640
+
+lr: 5.0e-4
+warmup_initial_lr: 1.0e-6
+lr_warmup_epochs: 3
+cosine_final_lr_ratio: 0.1
+weight_decay: 1.0e-4
+ema: true
+ema_decay: 0.9
+
+device: cuda
+mixed_precision: true
+silent_mode: false

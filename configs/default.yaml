@@ -1,0 +1,50 @@
+# Fine-tuning config for YOLO-NAS detection.
+#
+# Tuned for Apple Silicon (M1/M2/M3/M4). `super-gradients` does NOT have full
+# coverage on MPS — some ops fall back to CPU and a few outright error — so
+# the safe default here is `device: cpu`. Use CHTC / Colab / any NVIDIA box
+# for real training.
+#
+# Pick a model size by setting `model` to one of:
+#   yolo_nas_s | yolo_nas_m | yolo_nas_l
+
+model: yolo_nas_s
+
+# Optional: start from a local .pth instead of the COCO pre-trained weights.
+# Leave null to fetch COCO weights from the Deci model zoo on first run.
+pretrain_weights: null
+
+# Path to your YOLOv8-format dataset root (must contain data.yaml + train/
+# valid/ test/ with images/ + labels/ subfolders).
+dataset_dir: data/Basketball-detection-1
+
+# Super-gradients writes checkpoints to <output_dir>/<experiment_name>/.
+output_dir: outputs
+experiment_name: basketball-v1
+
+# --- Training hyperparameters -------------------------------------------------
+epochs: 20
+batch_size: 2
+num_workers: 2
+input_size: 640
+
+# Optimizer / schedule (values taken from the official YOLO-NAS fine-tuning
+# recipe; adjust epochs and batch only for most experiments).
+lr: 5.0e-4
+warmup_initial_lr: 1.0e-6
+lr_warmup_epochs: 3
+cosine_final_lr_ratio: 0.1
+weight_decay: 1.0e-4
+ema: true
+ema_decay: 0.9
+
+# --- Runtime ------------------------------------------------------------------
+# "cpu" is the safe default on Apple Silicon; switch to "cuda" on NVIDIA.
+# "mps" may partially work but hits kernels without MPS backing.
+device: cpu
+mixed_precision: false       # True only on CUDA with FP16-capable GPUs
+silent_mode: false
+
+# --- Early stopping -----------------------------------------------------------
+# super-gradients uses max_epochs + cosine schedule; there is no native early
+# stopping flag in the basic training_params. Leave epochs modest for Mac.

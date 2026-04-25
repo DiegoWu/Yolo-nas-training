@@ -1,0 +1,14 @@
+super-gradients>=3.7.1
+pyyaml>=6.0
+pillow>=10.0.0
+requests>=2.31.0
+numpy<2
+opencv-python>=4.8.0
+
+# Optional: pull datasets from Roboflow Universe
+# roboflow>=1.1.0
+
+# Optional: ONNX / TensorRT export
+# onnx>=1.15.0
+# onnxruntime>=1.17.0
+# onnxsim>=0.4.35

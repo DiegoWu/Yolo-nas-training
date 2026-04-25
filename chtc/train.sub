@@ -1,0 +1,66 @@
+# HTCondor submit file — YOLO-NAS fine-tuning on CHTC via a Docker container.
+#
+# Prerequisites:
+#   1. Build and push the Docker image (one-time, and again when deps change):
+#        docker buildx build --platform linux/amd64 \
+#            -t <dockerhub-user>/yolonas-train:latest \
+#            -f docker/Dockerfile --push .
+#      Replace <dockerhub-user> in `docker_image` below.
+#
+#   2. Make sure your dataset is in ./data/Basketball-detection-1/ so it gets
+#      transferred to the execute node. (For large datasets, prefer staging
+#      under /staging/$USER/ and pulling in chtc/train.sh instead.)
+#
+# Submit from the repo root on the access point:
+#   condor_submit chtc/train.sub
+
+universe       = container
+# The Docker image must be public on Docker Hub.
+docker_image   = 930404d/yolonas-train:latest
+
+# --- Resources ---------------------------------------------------------------
+request_cpus         = 4
+request_gpus         = 1
+request_memory       = 32GB
+request_disk         = 40GB
+# YOLO-NAS-M at 640x640 batch 16 fits comfortably in 16 GB.
+gpus_minimum_memory  = 16384
+
+# Opt in to backfilling researcher-owned GPUs for faster matching.
+# Your job may be evicted if the owner submits; that's fine because we save
+# periodic checkpoints and ON_EXIT_OR_EVICT transfers them back.
++is_resumable        = true
+
+# --- Executable --------------------------------------------------------------
+# HTCondor runs this in the job scratch dir, not the Dockerfile's WORKDIR.
+executable           = /bin/bash
+transfer_executable  = false
+arguments            = chtc/train.sh
+
+# --- File transfers ----------------------------------------------------------
+# Code + config + the dataset folder. If your dataset is big, remove `data`
+# from this list and stage it under /staging/$USER/ instead (see chtc/train.sh).
+transfer_input_files = \
+    chtc/train.sh, \
+    configs, \
+    scripts, \
+    yolonas_project, \
+    requirements.txt, \
+    data
+
+# Training writes to ./runs/ inside the scratch dir; HTCondor ships it back.
+should_transfer_files   = YES
+when_to_transfer_output = ON_EXIT_OR_EVICT
+transfer_output_files   = runs
+
+# --- Logging ----------------------------------------------------------------
+output         = logs/$(ClusterId).out
+error          = logs/$(ClusterId).err
+log            = logs/basketball_training.log
+stream_output  = true
+stream_error   = true
+
+# Re-queue if the node dies / preempts, up to a few times.
+max_retries    = 3
+
+queue 1
